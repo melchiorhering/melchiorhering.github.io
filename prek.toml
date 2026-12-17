@@ -1,14 +1,22 @@
+#:schema https://www.schemastore.org/prek.json
+
+default_install_hook_types = ["pre-commit", "commit-msg"]
+
+# Shared basic checks (the submodule is its own Git repository, so the root
+# workspace config does not cover it).
 [[repos]]
-repo = "https://github.com/pre-commit/pre-commit-hooks"
-rev = "v6.0.0"
+repo = "builtin"
 hooks = [
-  { id = "mixed-line-ending" },
-  { id = "check-yaml" },
+  { id = "check-added-large-files", args = ["--maxkb=5000"] },
+  { id = "check-case-conflict" },
+  { id = "check-jsonc", args = ["--allow-trailing-commas"] },
+  { id = "check-merge-conflict" },
   { id = "check-toml" },
-  { id = "trailing-whitespace" },
-  { id = "end-of-file-fixer" },
-  { id = "check-added-large-files" },
+  { id = "check-yaml" },
   { id = "detect-private-key" },
+  { id = "end-of-file-fixer" },
+  { id = "mixed-line-ending" },
+  { id = "trailing-whitespace" },
 ]
 
 # Shell script linting (ShellCheck) & formatting (shfmt)
@@ -22,16 +30,33 @@ repo = "https://github.com/scop/pre-commit-shfmt"
 rev = "v3.14.1-1"
 hooks = [{ id = "shfmt", args = ["-w", "-s", "-i", "2"] }]
 
-# Local Bun-powered checks for TypeScript / JavaScript
 [[repos]]
 repo = "local"
-hooks = [
-  # Gitmoji Commit Message Linter
-  { id = "commitlint-gitmoji", name = "Check Gitmoji format", entry = "bun commitlint --edit", language = "system", stages = [
-    "commit-msg",
-  ] },
-  # 1. Format code
-  { id = "vite-check", name = "vite plust check", entry = "vp check --fix", language = "system" },
-  # 3. Type checking
-  { id = "tsc", name = "typecheck", entry = "bun x tsc --noEmit", language = "system", files = "\\.(ts|tsx)$", pass_filenames = false },
-]
+
+[[repos.hooks]]
+id = "oxfmt"
+name = "Application formatting"
+entry = "bun run vp fmt"
+args = ["--check"]
+language = "system"
+files = '\.(?:[cm]?[jt]sx?|jsonc?|css|md|ya?ml)$'
+exclude = '^(dist|node_modules|\.astro)/'
+require_serial = true
+
+[[repos.hooks]]
+id = "oxlint"
+name = "Application lint"
+entry = "bun run vp lint"
+language = "system"
+files = '\.(?:[cm]?[jt]sx?)$'
+exclude = '^(dist|node_modules|\.astro)/'
+require_serial = true
+
+# Gitmoji Commit Message Linter
+[[repos.hooks]]
+id = "commitlint-gitmoji"
+name = "Check Gitmoji format"
+entry = 'bun commitlint --edit "$(realpath "$1")"'
+shell = "sh"
+language = "system"
+stages = ["commit-msg"]
